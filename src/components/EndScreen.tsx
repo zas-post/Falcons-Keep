@@ -1,11 +1,14 @@
 import React from 'react';
-import { Home, RotateCcw, ShieldAlert, Trophy } from 'lucide-react';
+import { Award, Home, RotateCcw, ShieldAlert, Trophy } from 'lucide-react';
+import { getLevelProgress } from '../game/storage';
 import { HudSnapshot, Language, TEXTS } from '../game/types';
 
 interface EndScreenProps {
   outcome: 'VICTORY' | 'GAME_OVER';
   reason: 'escaped' | 'hp' | 'time';
   rank: 'S' | 'A' | 'B' | 'C';
+  xpEarned: number;
+  totalXp: number;
   hud: HudSnapshot;
   language: Language;
   onPlayAgain: () => void;
@@ -22,6 +25,8 @@ export const EndScreen: React.FC<EndScreenProps> = ({
   outcome,
   reason,
   rank,
+  xpEarned,
+  totalXp,
   hud,
   language,
   onPlayAgain,
@@ -29,6 +34,7 @@ export const EndScreen: React.FC<EndScreenProps> = ({
 }) => {
   const t = TEXTS[language];
   const isWin = outcome === 'VICTORY';
+  const levelInfo = getLevelProgress(totalXp, language);
 
   return (
     <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
@@ -44,13 +50,32 @@ export const EndScreen: React.FC<EndScreenProps> = ({
           </h2>
         </div>
 
-        <p className="text-sm text-slate-300 mb-6">
+        <p className="text-sm text-slate-300 mb-5">
           {isWin
             ? t.victorySub
             : reason === 'time'
               ? t.gameOverTime
               : t.gameOverHp}
         </p>
+
+        {/* Operative XP Gained */}
+        <div className="mb-5 p-3.5 rounded-lg bg-[#0a0e14] border border-yellow-500/25">
+          <div className="flex items-center justify-between gap-2 text-xs mb-2">
+            <span className="inline-flex items-center gap-1.5 text-yellow-300 font-semibold">
+              <Award className="w-4 h-4" />
+              {t.xpEarnedLabel}: <strong className="font-mono-num">+{xpEarned}</strong>
+            </span>
+            <span className="font-mono-num text-slate-300">
+              {t.levelShort} {levelInfo.level} · {levelInfo.title}
+            </span>
+          </div>
+          <div className="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-yellow-400 transition-all duration-300"
+              style={{ width: `${levelInfo.progressPct}%` }}
+            />
+          </div>
+        </div>
 
         {/* Stats Breakdown */}
         <div className="grid grid-cols-2 gap-3 mb-6 text-sm">

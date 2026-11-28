@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import {
+  Award,
   Crosshair,
+  Download,
   Flame,
   KeyRound,
   Monitor,
@@ -8,31 +10,30 @@ import {
   Play,
   Shield,
   Trophy,
+  Upload,
   Users,
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { getLevelProgress } from '../game/storage';
 import {
   Difficulty,
-  HighScoreEntry,
   Language,
+  SaveData,
   TEXTS,
 } from '../game/types';
 import fortressCoverUrl from '../assets/images/fortress_cover.jpg';
 import operativePortraitUrl from '../assets/images/operative_portrait.jpg';
 
 interface TitleScreenProps {
-  language: Language;
+  saveData: SaveData;
   onChangeLanguage: (lang: Language) => void;
-  difficulty: Difficulty;
   onChangeDifficulty: (d: Difficulty) => void;
-  crtEnabled: boolean;
   onToggleCrt: () => void;
-  sfxEnabled: boolean;
   onToggleSfx: () => void;
-  musicEnabled: boolean;
   onToggleMusic: () => void;
-  highScores: HighScoreEntry[];
+  onExportSave: () => void;
+  onImportSaveText: (jsonText: string) => boolean;
   onStartGame: () => void;
 }
 
@@ -43,20 +44,41 @@ function formatDuration(sec: number): string {
 }
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
-  language,
+  saveData,
   onChangeLanguage,
-  difficulty,
   onChangeDifficulty,
-  crtEnabled,
   onToggleCrt,
-  sfxEnabled,
   onToggleSfx,
-  musicEnabled,
   onToggleMusic,
-  highScores,
+  onExportSave,
+  onImportSaveText,
   onStartGame,
 }) => {
+  const { language, difficulty, crtEnabled, sfxEnabled, musicEnabled } =
+    saveData.settings;
   const t = TEXTS[language];
+  const levelInfo = getLevelProgress(saveData.career.xp, language);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [saveFeedback, setSaveFeedback] = useState<{
+    ok: boolean;
+    msg: string;
+  } | null>(null);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const ok = onImportSaveText(text);
+      setSaveFeedback({
+        ok,
+        msg: ok ? t.importSuccess : t.importError,
+      });
+    } catch {
+      setSaveFeedback({ ok: false, msg: t.importError });
+    }
+  };
 
   return (
     <div className="relative min-h-screen w-full bg-[#06070a] text-[#e6e9ef] flex flex-col">
@@ -86,7 +108,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <span>{t.paletteLabel}</span>
         </div>
 
-        {/* Prominent Bilingual Switcher (RU / EN) for itch.io */}
+        {/* Prominent Bilingual Switcher (RU / EN) */}
         <div className="inline-flex items-center gap-1 p-1 bg-[#0b0e14] border border-yellow-500/30 rounded-lg shrink-0">
           <button
             type="button"
@@ -240,28 +262,112 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </div>
         </section>
 
-        {/* Right Controls & High Scores Column */}
-        <aside className="lg:col-span-5 flex flex-col gap-6">
-          <div className="bg-[#0d1017]/95 border border-white/15 rounded-xl p-6 backdrop-blur-sm">
-            <div className="flex items-center gap-2 mb-4">
+        {/* Right Controls, Operative Profile & High Scores Column */}
+        <aside className="lg:col-span-5 flex flex-col gap-5">
+          {/* Persistent Operative Experience & Backup Card */}
+          <div className="bg-[#0d1017]/95 border border-white/15 rounded-xl p-5 backdrop-blur-sm">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <div className="flex items-center gap-2">
+                <Award className="w-4 h-4 text-yellow-400" />
+                <h2 className="font-display text-sm font-semibold text-white">
+                  {t.profileTitle}
+                </h2>
+              </div>
+              <span className="font-mono-num text-xs font-semibold text-yellow-400">
+                {t.levelShort} {levelInfo.level} · {levelInfo.title}
+              </span>
+            </div>
+
+            <div className="mb-3">
+              <div className="flex items-center justify-between text-xs text-slate-400 font-mono-num mb-1.5">
+                <span>
+                  {t.xpLabel}: {saveData.career.xp}
+                </span>
+                <span>
+                  {levelInfo.currentLevelXp} / {levelInfo.nextLevelXp}
+                </span>
+              </div>
+              <div className="w-full h-2 bg-[#06070a] border border-white/10 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-yellow-400 transition-all duration-300"
+                  style={{ width: `${levelInfo.progressPct}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4 text-xs text-slate-400 font-mono-num pb-3 mb-3 border-b border-white/10">
+              <span>
+                {t.careerRuns}: <strong className="text-slate-200">{saveData.career.totalRuns}</strong>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {t.careerWins}: <strong className="text-emerald-400">{saveData.career.victories}</strong>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {t.hudScore}: <strong className="text-yellow-300">{saveData.career.bestScore}</strong>
+              </span>
+            </div>
+
+            {/* Export / Import Save for cross-update & cross-device safety */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onExportSave}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-white/10 bg-[#07090d] text-slate-300 hover:text-white hover:border-white/25 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{t.exportSave}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-white/10 bg-[#07090d] text-slate-300 hover:text-white hover:border-white/25 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>{t.importSave}</span>
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={handleFileChange}
+              />
+            </div>
+
+            {saveFeedback && (
+              <p
+                className={`mt-2 text-xs ${
+                  saveFeedback.ok ? 'text-emerald-400' : 'text-red-400'
+                }`}
+              >
+                {saveFeedback.msg}
+              </p>
+            )}
+          </div>
+
+          {/* Controls & Visual/Audio Options */}
+          <div className="bg-[#0d1017]/95 border border-white/15 rounded-xl p-5 backdrop-blur-sm">
+            <div className="flex items-center gap-2 mb-3">
               <Crosshair className="w-4 h-4 text-yellow-400" />
               <h2 className="font-display text-sm font-semibold text-white">
                 {t.controlsTitle}
               </h2>
             </div>
 
-            <ul className="space-y-2 text-xs sm:text-sm text-slate-300 mb-5">
+            <ul className="space-y-1.5 text-xs sm:text-sm text-slate-300 mb-4">
               <li>{t.controlsMove}</li>
               <li>{t.controlsShoot}</li>
               <li>{t.controlsInteract}</li>
               <li>{t.controlsPause}</li>
             </ul>
 
-            <div className="pt-4 border-t border-white/10 flex flex-wrap gap-2">
+            <div className="pt-3 border-t border-white/10 flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={onToggleCrt}
-                className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                className={`inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
                   crtEnabled
                     ? 'bg-yellow-400/15 border-yellow-400/50 text-yellow-300'
                     : 'bg-[#07090d] border-white/10 text-slate-400 hover:text-slate-200'
@@ -274,7 +380,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <button
                 type="button"
                 onClick={onToggleSfx}
-                className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                className={`inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
                   sfxEnabled
                     ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
                     : 'bg-[#07090d] border-white/10 text-slate-400 hover:text-slate-200'
@@ -291,7 +397,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <button
                 type="button"
                 onClick={onToggleMusic}
-                className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                className={`inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
                   musicEnabled
                     ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-300'
                     : 'bg-[#07090d] border-white/10 text-slate-400 hover:text-slate-200'
@@ -304,22 +410,22 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </div>
 
           {/* Local High Scores */}
-          <div className="flex-1 bg-[#0d1017]/95 border border-white/15 rounded-xl p-6 backdrop-blur-sm">
-            <div className="flex items-center gap-2 mb-4">
+          <div className="flex-1 bg-[#0d1017]/95 border border-white/15 rounded-xl p-5 backdrop-blur-sm">
+            <div className="flex items-center gap-2 mb-3">
               <Trophy className="w-4 h-4 text-yellow-400" />
               <h2 className="font-display text-sm font-semibold text-white">
                 {t.recordsTitle}
               </h2>
             </div>
 
-            {highScores.length === 0 ? (
-              <p className="text-xs text-slate-400 py-4">{t.noRecords}</p>
+            {saveData.highScores.length === 0 ? (
+              <p className="text-xs text-slate-400 py-2">{t.noRecords}</p>
             ) : (
               <div className="divide-y divide-white/5 text-xs">
-                {highScores.slice(0, 5).map((entry, idx) => (
+                {saveData.highScores.slice(0, 5).map((entry, idx) => (
                   <div
                     key={entry.id}
-                    className="py-2.5 flex items-center justify-between gap-3"
+                    className="py-2 flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="font-mono-num text-slate-500 w-4">

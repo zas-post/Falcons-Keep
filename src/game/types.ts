@@ -226,6 +226,32 @@ export interface HighScoreEntry {
   dateIso: string;
 }
 
+export interface CareerStats {
+  xp: number;
+  totalRuns: number;
+  victories: number;
+  totalEnemiesDefeated: number;
+  totalPrisonersRescued: number;
+  totalTreasuresCollected: number;
+  bestScore: number;
+}
+
+export interface UserSettings {
+  language: Language;
+  difficulty: Difficulty;
+  crtEnabled: boolean;
+  sfxEnabled: boolean;
+  musicEnabled: boolean;
+}
+
+export interface SaveData {
+  schemaVersion: number;
+  updatedAt: string;
+  career: CareerStats;
+  settings: UserSettings;
+  highScores: HighScoreEntry[];
+}
+
 export const TILE_SIZE = 40;
 
 export const DIFFICULTY_CONFIG: Record<
@@ -352,6 +378,24 @@ export const TEXTS = {
     legendNode: 'Узел саботажа',
     legendPrisoner: 'Пленный',
     legendExit: 'Выход',
+    profileTitle: 'Профиль оперативника',
+    levelShort: 'Ур.',
+    xpLabel: 'Опыт',
+    careerRuns: 'Вылетов',
+    careerWins: 'Побед',
+    xpEarnedLabel: 'Получено опыта',
+    exportSave: 'Скачать сохранение',
+    importSave: 'Загрузить сохранение',
+    importSuccess: 'Прогресс и опыт успешно восстановлены!',
+    importError: 'Неверный файл сохранения.',
+    operativeTitles: [
+      'Рекрут',
+      'Разведчик',
+      'Оперативник',
+      'Диверсант',
+      'Ветеран',
+      'Мастер Цитадели',
+    ],
   },
   en: {
     gameTitle: "Falcon's Keep",
@@ -435,5 +479,23 @@ export const TEXTS = {
     legendNode: 'Sabotage Node',
     legendPrisoner: 'Prisoner',
     legendExit: 'Exit Gate',
+    profileTitle: 'Operative Profile',
+    levelShort: 'Lv.',
+    xpLabel: 'XP',
+    careerRuns: 'Runs',
+    careerWins: 'Wins',
+    xpEarnedLabel: 'XP Earned',
+    exportSave: 'Export Save',
+    importSave: 'Import Save',
+    importSuccess: 'Progress and XP restored!',
+    importError: 'Invalid save file.',
+    operativeTitles: [
+      'Recruit',
+      'Scout',
+      'Operative',
+      'Saboteur',
+      'Veteran',
+      'Citadel Legend',
+    ],
   },
 } as const;

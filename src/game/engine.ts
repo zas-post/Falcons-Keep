@@ -7,7 +7,6 @@ import {
   Difficulty,
   FloatingText,
   FloorState,
-  HighScoreEntry,
   HudSnapshot,
   KeyColor,
   Language,
@@ -17,32 +16,6 @@ import {
   TILE_SIZE,
   TileKind,
 } from './types';
-
-const HIGH_SCORES_STORAGE_KEY = 'falcons_keep_high_scores_v1';
-
-export function loadHighScores(): HighScoreEntry[] {
-  try {
-    const raw = localStorage.getItem(HIGH_SCORES_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.slice(0, 8) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveHighScore(entry: HighScoreEntry): HighScoreEntry[] {
-  const existing = loadHighScores();
-  const next = [...existing, entry]
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 8);
-  try {
-    localStorage.setItem(HIGH_SCORES_STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // Ignore storage quota errors
-  }
-  return next;
-}
 
 export function computeRank(
   score: number,

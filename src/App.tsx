@@ -5,43 +5,35 @@ import { PauseMapModal } from './components/PauseMapModal';
 import { TitleScreen } from './components/TitleScreen';
 import { TouchControls } from './components/TouchControls';
 import { retroAudio } from './game/audio';
-import {
-  computeRank,
-  GameSimulation,
-  loadHighScores,
-  saveHighScore,
-} from './game/engine';
+import { computeRank, GameSimulation } from './game/engine';
 import { renderGameFrame } from './game/renderer';
+import {
+  calculateRunXp,
+  exportSaveToFile,
+  importSaveFromJson,
+  loadSaveData,
+  persistSaveData,
+} from './game/storage';
 import {
   Difficulty,
   GameScreenState,
-  HighScoreEntry,
   HudSnapshot,
   Language,
+  SaveData,
   TEXTS,
 } from './game/types';
 
 export default function App() {
+  const [saveData, setSaveData] = useState<SaveData>(() => loadSaveData());
   const [screen, setScreen] = useState<GameScreenState>('TITLE_MENU');
-  const [language, setLanguage] = useState<Language>(() => {
-    try {
-      const saved = localStorage.getItem('falcons_keep_lang');
-      return saved === 'en' ? 'en' : 'ru';
-    } catch {
-      return 'ru';
-    }
-  });
-  const [difficulty, setDifficulty] = useState<Difficulty>('operative');
-  const [crtEnabled, setCrtEnabled] = useState<boolean>(true);
-  const [sfxEnabled, setSfxEnabled] = useState<boolean>(true);
-  const [musicEnabled, setMusicEnabled] = useState<boolean>(true);
-  const [highScores, setHighScores] = useState<HighScoreEntry[]>(() =>
-    loadHighScores()
-  );
+
+  const { language, difficulty, crtEnabled, sfxEnabled, musicEnabled } =
+    saveData.settings;
 
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [endReason, setEndReason] = useState<'escaped' | 'hp' | 'time'>('escaped');
   const [finalRank, setFinalRank] = useState<'S' | 'A' | 'B' | 'C'>('B');
+  const [lastXpEarned, setLastXpEarned] = useState<number>(0);
   const [floorBanner, setFloorBanner] = useState<string | null>(null);
   const [missionSplashActive, setMissionSplashActive] = useState<boolean>(false);
 
@@ -55,13 +47,19 @@ export default function App() {
 
   const touchStateRef = useRef({ mx: 0, my: 0, firing: false });
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('falcons_keep_lang', language);
-    } catch {
-      // Ignore
-    }
-  }, [language]);
+  const updateSettings = useCallback(
+    (patch: Partial<SaveData['settings']>) => {
+      setSaveData((prev) => {
+        const next: SaveData = {
+          ...prev,
+          settings: { ...prev.settings, ...patch },
+        };
+        persistSaveData(next);
+        return next;
+      });
+    },
+    []
+  );
 
   useEffect(() => {
     retroAudio.setSfxEnabled(sfxEnabled);
@@ -99,29 +97,71 @@ export default function App() {
           const snap = sim.getHudSnapshot();
           setHud(snap);
           setEndReason(reason);
-          if (result === 'VICTORY') {
-            const rank = computeRank(
-              snap.score,
-              snap.prisonersRescued,
-              snap.totalPrisoners,
-              snap.treasuresCollected,
-              snap.totalTreasures
-            );
+
+          const isWin = result === 'VICTORY';
+          const xpEarned = calculateRunXp({
+            victory: isWin,
+            score: snap.score,
+            nodesArmed: snap.nodesArmed,
+            prisonersRescued: snap.prisonersRescued,
+            treasuresCollected: snap.treasuresCollected,
+            enemiesDefeated: snap.enemiesDefeated,
+            difficulty: chosenDifficulty,
+          });
+          setLastXpEarned(xpEarned);
+
+          const rank = computeRank(
+            snap.score,
+            snap.prisonersRescued,
+            snap.totalPrisoners,
+            snap.treasuresCollected,
+            snap.totalTreasures
+          );
+          if (isWin) {
             setFinalRank(rank);
-            const updated = saveHighScore({
-              id: `${Date.now()}`,
-              score: snap.score,
-              rank,
-              difficulty: chosenDifficulty,
-              timeSeconds: Math.round(snap.elapsedSeconds),
-              treasuresCollected: snap.treasuresCollected,
-              totalTreasures: snap.totalTreasures,
-              prisonersRescued: snap.prisonersRescued,
-              totalPrisoners: snap.totalPrisoners,
-              dateIso: new Date().toISOString(),
-            });
-            setHighScores(updated);
           }
+
+          setSaveData((prev) => {
+            const nextScores = isWin
+              ? [
+                  ...prev.highScores,
+                  {
+                    id: `${Date.now()}`,
+                    score: snap.score,
+                    rank,
+                    difficulty: chosenDifficulty,
+                    timeSeconds: Math.round(snap.elapsedSeconds),
+                    treasuresCollected: snap.treasuresCollected,
+                    totalTreasures: snap.totalTreasures,
+                    prisonersRescued: snap.prisonersRescued,
+                    totalPrisoners: snap.totalPrisoners,
+                    dateIso: new Date().toISOString(),
+                  },
+                ]
+                  .sort((a, b) => b.score - a.score)
+                  .slice(0, 10)
+              : prev.highScores;
+
+            const next: SaveData = {
+              ...prev,
+              career: {
+                xp: prev.career.xp + xpEarned,
+                totalRuns: prev.career.totalRuns + 1,
+                victories: prev.career.victories + (isWin ? 1 : 0),
+                totalEnemiesDefeated:
+                  prev.career.totalEnemiesDefeated + snap.enemiesDefeated,
+                totalPrisonersRescued:
+                  prev.career.totalPrisonersRescued + snap.prisonersRescued,
+                totalTreasuresCollected:
+                  prev.career.totalTreasuresCollected + snap.treasuresCollected,
+                bestScore: Math.max(prev.career.bestScore, snap.score),
+              },
+              highScores: nextScores,
+            };
+            persistSaveData(next);
+            return next;
+          });
+
           setScreen(result);
         }
       );
@@ -255,20 +295,27 @@ export default function App() {
     setScreen('TITLE_MENU');
   };
 
+  const toggleLanguage = () => {
+    const nextLang: Language = language === 'ru' ? 'en' : 'ru';
+    updateSettings({ language: nextLang });
+  };
+
   if (screen === 'TITLE_MENU') {
     return (
       <TitleScreen
-        language={language}
-        onChangeLanguage={setLanguage}
-        difficulty={difficulty}
-        onChangeDifficulty={setDifficulty}
-        crtEnabled={crtEnabled}
-        onToggleCrt={() => setCrtEnabled((v) => !v)}
-        sfxEnabled={sfxEnabled}
-        onToggleSfx={() => setSfxEnabled((v) => !v)}
-        musicEnabled={musicEnabled}
-        onToggleMusic={() => setMusicEnabled((v) => !v)}
-        highScores={highScores}
+        saveData={saveData}
+        onChangeLanguage={(lang) => updateSettings({ language: lang })}
+        onChangeDifficulty={(diff) => updateSettings({ difficulty: diff })}
+        onToggleCrt={() => updateSettings({ crtEnabled: !crtEnabled })}
+        onToggleSfx={() => updateSettings({ sfxEnabled: !sfxEnabled })}
+        onToggleMusic={() => updateSettings({ musicEnabled: !musicEnabled })}
+        onExportSave={() => exportSaveToFile(saveData)}
+        onImportSaveText={(jsonText) => {
+          const merged = importSaveFromJson(jsonText, saveData);
+          if (!merged) return false;
+          setSaveData(merged);
+          return true;
+        }}
         onStartGame={() => startNewGame(difficulty)}
       />
     );
@@ -278,17 +325,17 @@ export default function App() {
 
   return (
     <div className="h-screen w-screen overflow-hidden bg-[#040507] flex flex-col lg:flex-row">
-      {/* Mobile Top Bar (only rendered < lg) */}
+      {/* Mobile Top Bar */}
       {hud && (
         <div className="lg:hidden">
           <GameHUD
             hud={hud}
             language={language}
-            onToggleLanguage={() => setLanguage((l) => (l === 'ru' ? 'en' : 'ru'))}
+            onToggleLanguage={toggleLanguage}
             crtEnabled={crtEnabled}
-            onToggleCrt={() => setCrtEnabled((v) => !v)}
+            onToggleCrt={() => updateSettings({ crtEnabled: !crtEnabled })}
             sfxEnabled={sfxEnabled}
-            onToggleSfx={() => setSfxEnabled((v) => !v)}
+            onToggleSfx={() => updateSettings({ sfxEnabled: !sfxEnabled })}
             onOpenPause={() => {
               simRef.current?.clearInputs();
               retroAudio.stopMusic();
@@ -393,11 +440,11 @@ export default function App() {
           <GameHUD
             hud={hud}
             language={language}
-            onToggleLanguage={() => setLanguage((l) => (l === 'ru' ? 'en' : 'ru'))}
+            onToggleLanguage={toggleLanguage}
             crtEnabled={crtEnabled}
-            onToggleCrt={() => setCrtEnabled((v) => !v)}
+            onToggleCrt={() => updateSettings({ crtEnabled: !crtEnabled })}
             sfxEnabled={sfxEnabled}
-            onToggleSfx={() => setSfxEnabled((v) => !v)}
+            onToggleSfx={() => updateSettings({ sfxEnabled: !sfxEnabled })}
             onOpenPause={() => {
               simRef.current?.clearInputs();
               retroAudio.stopMusic();
@@ -430,6 +477,8 @@ export default function App() {
           outcome={screen}
           reason={endReason}
           rank={finalRank}
+          xpEarned={lastXpEarned}
+          totalXp={saveData.career.xp}
           hud={hud}
           language={language}
           onPlayAgain={() => startNewGame(difficulty)}
