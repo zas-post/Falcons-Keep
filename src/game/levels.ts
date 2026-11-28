@@ -44,8 +44,8 @@ interface RawFloorBlueprint {
   nameRu: string;
   nameEn: string;
   map: string[];
-  spawnUp: [number, number]; // Where player appears when arriving from floor below (or start)
-  spawnDown: [number, number]; // Where player appears when coming down from floor above
+  spawnUp: [number, number];
+  spawnDown: [number, number];
   sabotagePos: [number, number];
   torches: Array<[number, number, string?]>;
   enemies: RawEnemyDef[];
@@ -77,7 +77,6 @@ const FLOOR_1: RawFloorBlueprint = {
   index: 0,
   nameRu: 'Этаж 1: Двор и Караулка',
   nameEn: 'Floor 1: Courtyard & Guardhouse',
-  // 34 cols x 22 rows
   map: [
     '##################################',
     '#......#,,,,,,#....#;;;;;;;;;;;;;#',
@@ -112,8 +111,6 @@ const FLOOR_1: RawFloorBlueprint = {
     [22, 12, '#f59e0b'],
     [4, 8, '#fb923c'],
     [23, 2, '#38bdf8'],
-    [16, 1, '#f59e0b'],
-    [3, 2, '#f59e0b'],
   ],
   enemies: [
     { kind: 'sentry', tx: 14, ty: 14, patrol: [[12, 14], [20, 14]] },
@@ -156,8 +153,81 @@ const FLOOR_1: RawFloorBlueprint = {
 
 const FLOOR_2: RawFloorBlueprint = {
   index: 1,
-  nameRu: 'Этаж 2: Хранилище и Камеры',
-  nameEn: 'Floor 2: Vault & Detention Block',
+  nameRu: 'Этаж 2: Казармы и Столовая',
+  nameEn: 'Floor 2: Barracks & Mess Hall',
+  map: [
+    '##################################',
+    '#,,,,,,#............#;;;;;;;;;;;;#',
+    '#,T,,T,#.....U......#;...O....O..#',
+    '#,,,,,,d............#;.....N.....#',
+    '#,,,,,,#....#####i###;...........#',
+    '###d####............i;...T....T..#',
+    '#........#..O....O..#;;;;;;;;;;;;#',
+    '#.T....T.#..........#####b########',
+    '#........d..........#............#',
+    '#........#....T.....d...O.....O..#',
+    '###b######..........#............#',
+    '#........#..........###d##########',
+    '#..====..d..........%............#',
+    '#........#...O...O..#...T....T...#',
+    '###d######..........#............#',
+    '#......#.......#....#####d########',
+    '#.T..T.d.......d.................#',
+    '#......#...D...#....O.......O....#',
+    '#......#.......#.................#',
+    '#......d.......d.................#',
+    '#......#.......#.................#',
+    '##################################',
+  ],
+  spawnUp: [11, 18],
+  spawnDown: [13, 3],
+  sabotagePos: [27, 3],
+  torches: [
+    [9, 17, '#f59e0b'],
+    [13, 17, '#f59e0b'],
+    [13, 8, '#f59e0b'],
+    [23, 4, '#38bdf8'],
+    [3, 2, '#f59e0b'],
+    [27, 17, '#f59e0b'],
+  ],
+  enemies: [
+    { kind: 'sentry', tx: 21, ty: 17, patrol: [[17, 16], [28, 19]] },
+    { kind: 'sentry', tx: 28, ty: 19, patrol: [[22, 19], [31, 19]] },
+    { kind: 'sentry', tx: 3, ty: 18, patrol: [[2, 16], [5, 20]] },
+    { kind: 'hound', tx: 14, ty: 10, patrol: [[11, 7], [18, 12]] },
+    { kind: 'officer', tx: 4, ty: 8, patrol: [[2, 7], [7, 9]] },
+    { kind: 'sentry', tx: 26, ty: 9, patrol: [[23, 8], [30, 10]] },
+    { kind: 'officer', tx: 27, ty: 13, patrol: [[22, 12], [31, 14]] },
+    { kind: 'heavy', tx: 29, ty: 5, patrol: [[23, 2], [31, 5]] },
+    { kind: 'officer', tx: 16, ty: 3, patrol: [[10, 2], [18, 3]] },
+  ],
+  items: [
+    { kind: 'ammo', tx: 1, ty: 20 },
+    { kind: 'ration', tx: 5, ty: 20 },
+    { kind: 'key_iron', tx: 2, ty: 1 }, // Ensures Iron Key is also available here
+    { kind: 'charge', tx: 31, ty: 19 },
+    { kind: 'treasure_chalice', tx: 31, ty: 8 },
+    { kind: 'medkit', tx: 1, ty: 9 },
+    { kind: 'ammo', tx: 21, ty: 14 },
+    { kind: 'treasure_painting', tx: 5, ty: 1 },
+  ],
+  destructibles: [
+    { kind: 'crate', tx: 1, ty: 16, dropLoot: 'ammo' },
+    { kind: 'barrel', tx: 19, ty: 12 },
+    { kind: 'crate', tx: 31, ty: 12, dropLoot: 'ration' },
+    { kind: 'crate', tx: 22, ty: 2, dropLoot: 'medkit' },
+    { kind: 'barrel', tx: 15, ty: 6 },
+    { kind: 'crate', tx: 10, ty: 1, dropLoot: 'treasure_chalice' },
+  ],
+  prisoners: [
+    { name: 'Агент Р. Белов', tx: 2, ty: 11 },
+  ],
+};
+
+const FLOOR_3: RawFloorBlueprint = {
+  index: 2,
+  nameRu: 'Этаж 3: Хранилище и Камеры',
+  nameEn: 'Floor 3: Vault & Detention Block',
   map: [
     '##################################',
     '#;;;;;;#..#............#;;;;;;;;;#',
@@ -192,8 +262,6 @@ const FLOOR_2: RawFloorBlueprint = {
     [20, 8, '#f59e0b'],
     [25, 3, '#38bdf8'],
     [5, 3, '#38bdf8'],
-    [28, 9, '#f59e0b'],
-    [14, 2, '#f59e0b'],
   ],
   enemies: [
     { kind: 'sentry', tx: 18, ty: 16, patrol: [[17, 15], [21, 19]] },
@@ -210,7 +278,6 @@ const FLOOR_2: RawFloorBlueprint = {
   items: [
     { kind: 'ammo', tx: 1, ty: 19 },
     { kind: 'medkit', tx: 5, ty: 19 },
-    { kind: 'key_iron', tx: 2, ty: 14 }, // Backup Iron Key
     { kind: 'charge', tx: 31, ty: 20 },
     { kind: 'treasure_cipher', tx: 25, ty: 1 },
     { kind: 'treasure_chalice', tx: 31, ty: 1 },
@@ -234,14 +301,160 @@ const FLOOR_2: RawFloorBlueprint = {
   ],
 };
 
-const FLOOR_3: RawFloorBlueprint = {
-  index: 2,
-  nameRu: 'Этаж 3: Командная Башня',
-  nameEn: 'Floor 3: Command Tower',
+const FLOOR_4: RawFloorBlueprint = {
+  index: 3,
+  nameRu: 'Этаж 4: Арсенал и Реактор',
+  nameEn: 'Floor 4: Armory & Reactor',
+  map: [
+    '##################################',
+    '#;;;;;;;;;;#..........#;;;;;;;;;;#',
+    '#;..O..O...g....U.....#;..O...O..#',
+    '#;.........#..........#;....N....#',
+    '#;..T..T...#####i######;.........#',
+    '#;;;;;;;;;;#..........###g########',
+    '#####i######.....................#',
+    '#..........d...O.........O.......#',
+    '#..====....#.....................#',
+    '#..........#.......T.............#',
+    '####d#######.....................#',
+    '#..........i...O.........O.......#',
+    '#..T....T..#.....................#',
+    '#..........###d#######%###########',
+    '###b########.........#...........#',
+    '#..........d.........d...T...T...#',
+    '#..O....O..#....D....#...........#',
+    '#..........#.........#...........#',
+    '#..........d.........d...====....#',
+    '#..........#.........#...........#',
+    '#..........#.........#...........#',
+    '##################################',
+  ],
+  spawnUp: [16, 17],
+  spawnDown: [16, 3],
+  sabotagePos: [28, 3],
+  torches: [
+    [13, 17, '#f59e0b'],
+    [19, 17, '#f59e0b'],
+    [15, 8, '#f59e0b'],
+    [25, 2, '#38bdf8'],
+    [3, 2, '#38bdf8'],
+  ],
+  enemies: [
+    { kind: 'sentry', tx: 5, ty: 17, patrol: [[2, 16], [8, 19]] },
+    { kind: 'officer', tx: 26, ty: 16, patrol: [[23, 15], [30, 17]] },
+    { kind: 'hound', tx: 16, ty: 10, patrol: [[13, 7], [28, 12]] },
+    { kind: 'heavy', tx: 24, ty: 9, patrol: [[19, 7], [30, 12]] },
+    { kind: 'officer', tx: 5, ty: 12, patrol: [[2, 11], [8, 13]] },
+    { kind: 'officer', tx: 4, ty: 7, patrol: [[2, 7], [9, 9]] },
+    { kind: 'heavy', tx: 27, ty: 4, patrol: [[24, 2], [30, 5]] },
+    { kind: 'heavy', tx: 5, ty: 3, patrol: [[2, 2], [9, 5]] },
+    { kind: 'officer', tx: 16, ty: 3, patrol: [[13, 2], [19, 3]] },
+  ],
+  items: [
+    { kind: 'ammo', tx: 2, ty: 20 },
+    { kind: 'medkit', tx: 22, ty: 20 },
+    { kind: 'charge', tx: 2, ty: 1 },
+    { kind: 'key_gold', tx: 9, ty: 1 },
+    { kind: 'treasure_cipher', tx: 31, ty: 1 },
+    { kind: 'ammo', tx: 31, ty: 11 },
+    { kind: 'ration', tx: 12, ty: 5 },
+    { kind: 'treasure_painting', tx: 1, ty: 11 },
+  ],
+  destructibles: [
+    { kind: 'barrel', tx: 22, ty: 12 },
+    { kind: 'crate', tx: 31, ty: 15, dropLoot: 'ammo' },
+    { kind: 'crate', tx: 2, ty: 15, dropLoot: 'ration' },
+    { kind: 'barrel', tx: 16, ty: 8 },
+    { kind: 'crate', tx: 23, ty: 2, dropLoot: 'medkit' },
+    { kind: 'crate', tx: 31, ty: 20, dropLoot: 'treasure_chalice' },
+  ],
+  prisoners: [
+    { name: 'Агент С. Воронов', tx: 2, ty: 9 },
+    { name: 'Агент Т. Зверев', tx: 30, ty: 20 },
+  ],
+};
+
+const FLOOR_5: RawFloorBlueprint = {
+  index: 4,
+  nameRu: 'Этаж 5: Штаб Шифровальщиков',
+  nameEn: 'Floor 5: Cipher Headquarters',
   map: [
     '##################################',
     '#,,,,,,#;;;;;;;;;;;;;;;;;;#,,,,,,#',
-    '#,T..T,#;..O..........O...#,,T,,,#',
+    '#,T,,T,#;..O..........O...#,,T,,,#',
+    '#,,,,,,g;.......U.........#,,,,,,#',
+    '#,,,,,,#;.................#,,,,,,#',
+    '###d####;;;;g;;;;;;;;;g####d######',
+    '#..........#..........#..........#',
+    '#.O....O...#...T..T...#..O....O..#',
+    '#..........i..........i..........#',
+    '#..........#..........#..........#',
+    '#...====...#;;;;;;;;;;#...====...#',
+    '#..........#;...N....;#..........#',
+    '###d########;;;;d;;;;;#####d######',
+    '#.......................#........#',
+    '#.T.....O.......O.......d..T.....#',
+    '#.......................#........#',
+    '#####d#####d#####d################',
+    '#.........#.....#................#',
+    '#..T...T..d..D..d....T.....T.....#',
+    '#.........#.....#................#',
+    '#.........#.....#................#',
+    '##################################',
+  ],
+  spawnUp: [13, 17],
+  spawnDown: [16, 4],
+  sabotagePos: [16, 11],
+  torches: [
+    [11, 14, '#f59e0b'],
+    [21, 14, '#f59e0b'],
+    [14, 10, '#38bdf8'],
+    [18, 10, '#38bdf8'],
+    [2, 3, '#f59e0b'],
+    [30, 3, '#f59e0b'],
+  ],
+  enemies: [
+    { kind: 'officer', tx: 5, ty: 19, patrol: [[2, 18], [8, 20]] },
+    { kind: 'hound', tx: 22, ty: 19, patrol: [[18, 18], [30, 20]] },
+    { kind: 'heavy', tx: 13, ty: 14, patrol: [[4, 14], [21, 15]] },
+    { kind: 'officer', tx: 28, ty: 14, patrol: [[26, 13], [31, 15]] },
+    { kind: 'officer', tx: 4, ty: 8, patrol: [[2, 7], [8, 9]] },
+    { kind: 'officer', tx: 28, ty: 8, patrol: [[25, 7], [31, 9]] },
+    { kind: 'heavy', tx: 16, ty: 9, patrol: [[13, 7], [20, 9]] },
+    { kind: 'heavy', tx: 13, ty: 3, patrol: [[10, 2], [22, 4]] },
+    { kind: 'officer', tx: 3, ty: 3, patrol: [[2, 2], [5, 4]] },
+  ],
+  items: [
+    { kind: 'charge', tx: 1, ty: 20 },
+    { kind: 'ammo', tx: 31, ty: 20 },
+    { kind: 'medkit', tx: 31, ty: 13 },
+    { kind: 'treasure_cipher', tx: 2, ty: 1 },
+    { kind: 'treasure_painting', tx: 31, ty: 1 },
+    { kind: 'ammo', tx: 13, ty: 6 },
+    { kind: 'ration', tx: 19, ty: 6 },
+    { kind: 'charge', tx: 29, ty: 1 },
+  ],
+  destructibles: [
+    { kind: 'crate', tx: 8, ty: 17, dropLoot: 'ammo' },
+    { kind: 'barrel', tx: 20, ty: 14 },
+    { kind: 'crate', tx: 1, ty: 6, dropLoot: 'medkit' },
+    { kind: 'crate', tx: 31, ty: 6, dropLoot: 'treasure_chalice' },
+    { kind: 'barrel', tx: 16, ty: 2 },
+  ],
+  prisoners: [
+    { name: 'Агент О. Ястреб', tx: 4, ty: 11 },
+    { name: 'Агент И. Сокол', tx: 29, ty: 11 },
+  ],
+};
+
+const FLOOR_6: RawFloorBlueprint = {
+  index: 5,
+  nameRu: 'Этаж 6: Командная Башня',
+  nameEn: 'Floor 6: Command Tower',
+  map: [
+    '##################################',
+    '#,,,,,,#;;;;;;;;;;;;;;;;;;#,,,,,,#',
+    '#,T,,T,#;..O..........O...#,,T,,,#',
     '#,,,,,,#;........N........#,,,,,,#',
     '#,,,,,,g;.................g,,,,,,#',
     '###d####;..T..........T...####d###',
@@ -289,10 +502,10 @@ const FLOOR_3: RawFloorBlueprint = {
   ],
   items: [
     { kind: 'charge', tx: 2, ty: 20 },
-    { kind: 'charge', tx: 31, ty: 20 }, // Spare charge
+    { kind: 'charge', tx: 31, ty: 20 },
     { kind: 'ammo', tx: 2, ty: 17 },
     { kind: 'medkit', tx: 30, ty: 17 },
-    { kind: 'key_gold', tx: 1, ty: 6 }, // Backup Gold Key
+    { kind: 'key_gold', tx: 1, ty: 6 },
     { kind: 'treasure_cipher', tx: 5, ty: 1 },
     { kind: 'treasure_painting', tx: 31, ty: 1 },
     { kind: 'treasure_chalice', tx: 17, ty: 1 },
@@ -453,5 +666,8 @@ export function createCampaignFloors(difficulty: Difficulty): FloorState[] {
     buildFloor(FLOOR_1, difficulty),
     buildFloor(FLOOR_2, difficulty),
     buildFloor(FLOOR_3, difficulty),
+    buildFloor(FLOOR_4, difficulty),
+    buildFloor(FLOOR_5, difficulty),
+    buildFloor(FLOOR_6, difficulty),
   ];
 }

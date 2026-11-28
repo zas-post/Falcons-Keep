@@ -1,62 +1,68 @@
-# Соколиная Цитадель / Falcon's Keep
+# Falcon's Keep (Соколиная Цитадель)
 
-Тактический ретро-экшен с видом сверху в духе классических 8-битных аркад 1987 года.  
-Top-down tactical retro action game inspired by classic 1987 8-bit infiltration arcade titles — built with original levels, original artwork, and a modern 60 FPS HTML5 Canvas engine.
-
----
-
-## Особенности / Features
-
-- **3 взаимосвязанных этажа крепости / 3 Interconnected Fortress Floors**:
-  - **Этаж 1 / Floor 1**: Двор и Караулка (Courtyard & Guardhouse)
-  - **Этаж 2 / Floor 2**: Хранилище и Камеры (Vault & Detention Block)
-  - **Этаж 3 / Floor 3**: Командная Башня (Command Tower)
-- **Состояние этажей сохраняется / Persistent Floor State**: открытые двери, поверженные враги, разрушенные ящики и пробитые бочками стены сохраняются при перемещении на лифтах.
-- **Классическая палитра 1987 года**: высокий контраст, жёлтая кирпичная кладка, фирменная правая жёлтая панель статуса, отключаемый ЭЛТ-фильтр и процедурный 8-битный звук на Web Audio API.
-- **Двуязычный интерфейс (RU / EN)**: моментальное переключение в меню и во время игры.
-- **3 уровня сложности / 3 Difficulty Modes**: `Рекрут / Recruit`, `Оперативник / Operative`, `Ветеран / Veteran`.
-- **Разрушаемое окружение**: стреляйте по ящикам для поиска припасов и взрывайте красные бочки, чтобы пробить треснувшие стены.
-- **Финал с эвакуацией**: заложите 3 заряда саботажа (по одному на каждом этаже) и успейте спуститься к южному выходу 1-го этажа до окончания таймера.
+A top-down tactical retro action game inspired by classic 1987 8-bit infiltration arcade titles — built from the ground up with **original levels, original artwork, original audio, and a modern 60 FPS HTML5 Canvas engine**.
 
 ---
 
-## Управление / Controls
+## Features
 
-- `W A S D` / `Стрелки` (`Arrow Keys`) — движение / move
-- `Мышь + ЛКМ` (`Mouse + Left Click`) или `Пробел` (`Space`) — стрельба / fire
-- `E` / `F` — взаимодействие (лифт, закладка заряда, выход; двери открываются автоматически при наличии ключа)
-- `Esc` / `P` / `M` — пауза и карта изученных этажей / pause & floor blueprints
-- На мобильных устройствах доступны экранные кнопки управления / on-screen touch controls on mobile viewports.
+- **6 Interconnected Fortress Floors** with persistent world state (opened doors, neutralized guards, broken crates, and breached walls persist across elevator rides):
+  1. **Floor 1**: Courtyard & Guardhouse
+  2. **Floor 2**: Barracks & Mess Hall
+  3. **Floor 3**: Vault & Detention Block
+  4. **Floor 4**: Armory & Reactor
+  5. **Floor 5**: Cipher Headquarters
+  6. **Floor 6**: Command Tower
+- **Authentic 1987 High-Contrast Aesthetics**: Pitch-black floors, yellow brick masonry, unmistakable directional top-down sprites with visible weapon barrels and red laser-telegraph sightlines, classic right-hand yellow brass status sidebar, and an optional **1987 CRT Scanline Filter**.
+- **Bilingual Support (EN / RU)**: Switch instantly between English and Russian in the title screen or mid-game from the status panel.
+- **Tactical Infiltration Loop**:
+  - Unlock color-coded security doors using **Brass**, **Iron**, and **Gold** keys.
+  - Smash supply crates for hidden ammo, rations, medkits, and relics.
+  - Detonate explosive fuel barrels to clear enemies and blast open cracked brick wall shortcuts.
+  - Rescue **11 captured operatives** from detention cells.
+  - Arm all **6 Sabotage Nodes** (one per floor), triggering the fortress self-destruct countdown — then sprint down all 6 floors to the Floor 1 South Extraction Gate before time runs out!
+- **3 Difficulty Levels**: `Recruit`, `Operative`, and `Veteran`.
+- **Synthesized 8-Bit Audio**: Pure Web Audio API sound effects and adaptive stealth/alarm bassline (no external audio assets required).
 
 ---
 
-## Стек / Tech Stack
+## Controls
+
+- `W A S D` or `Arrow Keys` — Move
+- `Mouse + Left Click` or `Spacebar` — Aim & Fire
+- `E` or `F` — Interact (Elevators, Sabotage Nodes, Extraction Gate; doors auto-open when holding the matching key)
+- `Esc` / `P` / `M` — Pause & Interactive 6-Floor Blueprint Map
+- **Mobile / Touch**: On-screen D-pad, Interact, and Fire buttons appear automatically on smaller viewports.
+
+---
+
+## Tech Stack
 
 - **React 19 + TypeScript + Vite**
 - **Tailwind CSS v4**
-- **HTML5 Canvas 2D** (60 FPS simulation, raycasted line-of-sight, particle FX)
-- **Web Audio API** (synthesized retro SFX & adaptive stealth bassline)
+- **HTML5 Canvas 2D** (60 FPS simulation, raycasted line-of-sight, particle effects, screen shake)
+- **Web Audio API** (synthesized SFX & adaptive retro soundtrack)
 
 ---
 
-## Локальный запуск и сборка / Local Setup & Build
+## Local Development & Building for itch.io
 
 ```bash
 npm install
 npm run dev
 ```
 
-Проверка типов и сборка production-бандла (для публикации на itch.io / GitHub Pages):
+Run typechecks and create a production build:
 
 ```bash
 npm run lint
 npm run build
 ```
 
-После сборки содержимое папки `dist/` можно упаковать в `.zip` и загрузить на **itch.io** как HTML5-игру (рекомендуемое разрешение в настройках itch.io: `1280×720` или полноэкранный режим).
+The production build outputs to `dist/` with relative asset paths (`base: './'`), ready to zip and upload directly to **itch.io** (HTML5 embed, recommended viewport `1280×720` with Fullscreen enabled) or **GitHub Pages**.
 
 ---
 
-## Лицензия / License
+## License
 
-Original game design, levels, code, and assets created for this project. Released under the Apache-2.0 License.
+Original game design, levels, code, and artwork created for this project. Released under the Apache-2.0 License.

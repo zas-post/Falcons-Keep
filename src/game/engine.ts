@@ -53,8 +53,8 @@ export function computeRank(
 ): 'S' | 'A' | 'B' | 'C' {
   const pRatio = totalPrisoners > 0 ? prisonersRescued / totalPrisoners : 1;
   const tRatio = totalTreasures > 0 ? treasuresCollected / totalTreasures : 1;
-  if (pRatio >= 1 && tRatio >= 0.8 && score >= 4200) return 'S';
-  if (pRatio >= 0.7 && tRatio >= 0.5 && score >= 2800) return 'A';
+  if (pRatio >= 1 && tRatio >= 0.8 && score >= 8500) return 'S';
+  if (pRatio >= 0.7 && tRatio >= 0.5 && score >= 5500) return 'A';
   if (pRatio >= 0.5) return 'B';
   return 'C';
 }
@@ -104,9 +104,9 @@ export class GameSimulation {
   public time = 0;
   public elapsedSeconds = 0;
   public escapeActive = false;
-  public escapeTimer = 90;
+  public escapeTimer = 120;
   public nodesArmed = 0;
-  public totalNodes = 3;
+  public totalNodes = 6;
   public prisonersRescued = 0;
   public totalPrisoners = 0;
   public treasuresCollected = 0;
@@ -146,8 +146,14 @@ export class GameSimulation {
     this.floors = createCampaignFloors(difficulty);
     this.escapeTimer = cfg.escapeSeconds;
 
+    this.totalNodes = 0;
     for (const fl of this.floors) {
       this.totalPrisoners += fl.prisoners.length;
+      for (const row of fl.tiles) {
+        for (const tile of row) {
+          if (tile === 'sabotage_node') this.totalNodes++;
+        }
+      }
       for (const it of fl.items) {
         if (it.kind.startsWith('treasure_')) this.totalTreasures++;
       }

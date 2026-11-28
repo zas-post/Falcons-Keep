@@ -18,6 +18,8 @@ import {
   Language,
   TEXTS,
 } from '../game/types';
+import fortressCoverUrl from '../assets/images/fortress_cover_art_1795865880582.jpg';
+import operativePortraitUrl from '../assets/images/operative_portrait_1795865881740.jpg';
 
 interface TitleScreenProps {
   language: Language;
@@ -61,7 +63,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       {/* Background cover artwork with contrast scrim */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <img
-          src="/src/assets/images/fortress_cover_art_1795865880582.jpg"
+          src={fortressCoverUrl}
           alt={t.gameTitle}
           referrerPolicy="no-referrer"
           className="w-full h-full object-cover opacity-30 scale-105"
@@ -119,7 +121,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <div className="flex items-center gap-4 mb-5">
               <div className="w-16 h-16 rounded-lg overflow-hidden border-2 border-yellow-400/70 bg-[#141923] shrink-0">
                 <img
-                  src="/src/assets/images/operative_portrait_1795865881740.jpg"
+                  src={operativePortraitUrl}
                   alt="Operative"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
