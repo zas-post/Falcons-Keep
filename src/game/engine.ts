@@ -104,6 +104,7 @@ export class GameSimulation {
   private touchFiring = false;
   private idCounter = 1;
   private interactCooldown = 0;
+  private finished = false;
 
   public onGameEnd: (result: 'VICTORY' | 'GAME_OVER', reason: 'escaped' | 'hp' | 'time') => void;
 
@@ -461,6 +462,8 @@ export class GameSimulation {
   }
 
   private finishVictory(): void {
+    if (this.finished) return;
+    this.finished = true;
     const timeBonus = this.escapeActive
       ? Math.round(this.escapeTimer * 18)
       : 0;
@@ -743,7 +746,8 @@ export class GameSimulation {
     this.addParticles(this.player.x, this.player.y, 8, '#ef4444', 110, 3.5, 'blood');
     this.addFloatingText(this.player.x, this.player.y - 16, `-${dmg}`, '#f87171');
 
-    if (this.player.hp <= 0) {
+    if (this.player.hp <= 0 && !this.finished) {
+      this.finished = true;
       retroAudio.stopMusic();
       retroAudio.playGameOver();
       this.onGameEnd('GAME_OVER', 'hp');
@@ -751,6 +755,7 @@ export class GameSimulation {
   }
 
   public update(dtRaw: number, viewWidth: number, viewHeight: number): void {
+    if (this.finished) return;
     const dt = Math.min(0.05, dtRaw);
     this.time += dt;
     this.elapsedSeconds += dt;
@@ -768,8 +773,9 @@ export class GameSimulation {
     // Escape countdown
     if (this.escapeActive) {
       this.escapeTimer -= dt;
-      if (this.escapeTimer <= 0) {
+      if (this.escapeTimer <= 0 && !this.finished) {
         this.escapeTimer = 0;
+        this.finished = true;
         retroAudio.stopMusic();
         retroAudio.playExplosion();
         retroAudio.playGameOver();
@@ -909,20 +915,21 @@ export class GameSimulation {
       }
     }
 
-    // Context Hint detection
+    // Context Hint detection & instant escape when stepping onto active exit
     this.contextHint = null;
     const ptx = Math.floor(this.player.x / TILE_SIZE);
     const pty = Math.floor(this.player.y / TILE_SIZE);
     const currentTile = fl.tiles[pty]?.[ptx];
-    if (currentTile === 'elevator_up') {
-      this.contextHint = t.hintElevatorUp;
-    } else if (currentTile === 'elevator_down') {
-      this.contextHint = t.hintElevatorDown;
+    if (currentTile === 'elevator_up' && this.currentFloorIdx < this.floors.length - 1) {
+      this.contextHint = `${t.hintElevatorUp} (${this.currentFloorIdx + 2})`;
+    } else if (currentTile === 'elevator_down' && this.currentFloorIdx > 0) {
+      this.contextHint = `${t.hintElevatorDown} (${this.currentFloorIdx})`;
     } else if (currentTile === 'extraction') {
-      this.contextHint =
-        this.nodesArmed >= this.totalNodes
-          ? t.hintEscapeNow
-          : t.hintEscapeLocked;
+      if (this.nodesArmed >= this.totalNodes) {
+        this.finishVictory();
+        return;
+      }
+      this.contextHint = t.hintEscapeLocked;
     } else {
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
@@ -1162,6 +1169,7 @@ export class GameSimulation {
       time: this.time,
       escapeActive: this.escapeActive,
       escapeTimer: this.escapeTimer,
+      language: this.language,
     };
   }
 

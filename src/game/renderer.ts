@@ -5,6 +5,7 @@ import {
   FloatingText,
   FloorState,
   ItemEntity,
+  Language,
   Particle,
   PlayerState,
   PrisonerEntity,
@@ -25,6 +26,7 @@ export interface RenderContext {
   time: number;
   escapeActive: boolean;
   escapeTimer: number;
+  language: Language;
 }
 
 const COLORS = {
@@ -52,7 +54,9 @@ function drawTile(
   tx: number,
   ty: number,
   time: number,
-  escapeActive: boolean
+  escapeActive: boolean,
+  floorIndex: number,
+  language: Language
 ): void {
   const px = tx * TILE_SIZE;
   const py = ty * TILE_SIZE;
@@ -79,7 +83,6 @@ function drawTile(
     } else {
       ctx.fillStyle = COLORS.floorStone;
       ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-      // Subtle pixel mortar dot so movement speed is palpable without darkening sprites
       ctx.fillStyle = '#151b26';
       ctx.fillRect(px + 2, py + 2, 2, 2);
       ctx.fillRect(px + TILE_SIZE / 2, py + TILE_SIZE / 2, 2, 2);
@@ -93,7 +96,6 @@ function drawTile(
       break;
     }
     case 'wall': {
-      // Classic 1987 ZX Spectrum Yellow Brick Masonry
       ctx.fillStyle = COLORS.mortar;
       ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
 
@@ -126,7 +128,6 @@ function drawTile(
       ctx.fillRect(px + 12, py + 4, 4, 14);
       ctx.fillRect(px + 16, py + 14, 10, 4);
       ctx.fillRect(px + 20, py + 18, 4, 16);
-      // Amber pulse hint
       ctx.strokeStyle = '#fde047';
       ctx.globalAlpha = 0.55 + Math.sin(time * 5) * 0.35;
       ctx.lineWidth = 2;
@@ -150,14 +151,12 @@ function drawTile(
       break;
     }
     case 'table': {
-      // Bright Spectrum Green desk/table (homage to original furniture)
       ctx.fillStyle = COLORS.tableDark;
       ctx.fillRect(px + 4, py + 7, TILE_SIZE - 8, TILE_SIZE - 12);
       ctx.fillStyle = COLORS.tableGreen;
       ctx.fillRect(px + 4, py + 6, TILE_SIZE - 8, TILE_SIZE - 16);
       ctx.fillStyle = '#86efac';
       ctx.fillRect(px + 6, py + 8, TILE_SIZE - 12, 3);
-      // Blueprint/dossier on table
       ctx.fillStyle = '#fef08a';
       ctx.fillRect(px + 12, py + 14, 14, 9);
       ctx.fillStyle = '#0f172a';
@@ -189,11 +188,9 @@ function drawTile(
       ctx.fillRect(px + 1, py + 12, TILE_SIZE - 2, 16);
       ctx.fillStyle = c;
       ctx.fillRect(px + 2, py + 14, TILE_SIZE - 4, 12);
-      // Slats / ribs
       ctx.fillStyle = '#09090b';
       ctx.fillRect(px + 10, py + 14, 3, 12);
       ctx.fillRect(px + 27, py + 14, 3, 12);
-      // Center lock emblem
       ctx.fillStyle = '#09090b';
       ctx.fillRect(px + TILE_SIZE / 2 - 4, py + 16, 8, 8);
       ctx.fillStyle =
@@ -213,43 +210,74 @@ function drawTile(
     }
     case 'elevator_up':
     case 'elevator_down': {
+      // Unmistakable stone staircase steps with floor target badge
       const isUp = tile === 'elevator_up';
-      const pulse = 0.65 + Math.sin(time * 5) * 0.35;
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(px + 3, py + 3, TILE_SIZE - 6, TILE_SIZE - 6);
-      ctx.strokeStyle = isUp ? '#22d3ee' : '#4ade80';
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
-      ctx.strokeStyle = isUp
+      const targetFloor = isUp ? floorIndex + 2 : floorIndex;
+      const accent = isUp ? '#22d3ee' : '#4ade80';
+      const pulse = 0.7 + Math.sin(time * 5) * 0.3;
+
+      ctx.fillStyle = '#0b111a';
+      ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+
+      // Draw 4 clear staircase steps
+      for (let s = 0; s < 4; s++) {
+        const sy = py + 6 + s * 7;
+        const shade = isUp
+          ? 210 - s * 35
+          : 105 + s * 35;
+        ctx.fillStyle = `rgb(${Math.round(shade * 0.55)}, ${Math.round(shade * 0.7)}, ${Math.round(shade * 0.85)})`;
+        ctx.fillRect(px + 6, sy, TILE_SIZE - 12, 4);
+      }
+
+      // Direction arrow + target floor label
+      ctx.fillStyle = isUp
         ? `rgba(34, 211, 238, ${pulse})`
         : `rgba(74, 222, 128, ${pulse})`;
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      if (isUp) {
-        ctx.moveTo(px + 11, py + 25);
-        ctx.lineTo(px + 20, py + 12);
-        ctx.lineTo(px + 29, py + 25);
-      } else {
-        ctx.moveTo(px + 11, py + 14);
-        ctx.lineTo(px + 20, py + 27);
-        ctx.lineTo(px + 29, py + 14);
-      }
-      ctx.stroke();
+      ctx.font = 'bold 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      const arrow = isUp ? '▲' : '▼';
+      const label =
+        language === 'ru'
+          ? `${arrow}Э${targetFloor}`
+          : `${arrow}${targetFloor}F`;
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(px + 6, py + 13, TILE_SIZE - 12, 14);
+      ctx.fillStyle = accent;
+      ctx.fillText(label, px + TILE_SIZE / 2, py + 23);
       break;
     }
     case 'extraction': {
-      const pulse = 0.55 + Math.sin(time * (escapeActive ? 10 : 3)) * 0.45;
+      // Entry threshold at mission start ("ВХОД"/"GATE"); glowing escape exit once 6/6 nodes armed ("ВЫХОД!"/"EXIT!")
+      const pulse = 0.6 + Math.sin(time * (escapeActive ? 10 : 3)) * 0.4;
       ctx.fillStyle = escapeActive
         ? `rgba(34, 197, 94, ${0.35 + pulse * 0.3})`
-        : 'rgba(148, 163, 184, 0.16)';
+        : 'rgba(148, 163, 184, 0.14)';
       ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-      ctx.strokeStyle = escapeActive ? '#4ade80' : '#94a3b8';
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(px + 3, py + 3, TILE_SIZE - 6, TILE_SIZE - 6);
-      ctx.fillStyle = escapeActive ? '#f0fdf4' : '#e2e8f0';
-      ctx.font = 'bold 11px "JetBrains Mono", monospace';
+
+      // Stone threshold steps leading outside
+      for (let s = 0; s < 3; s++) {
+        ctx.fillStyle = escapeActive ? '#16a34a' : '#334155';
+        ctx.fillRect(px + 5, py + 24 + s * 5, TILE_SIZE - 10, 3);
+      }
+
+      ctx.strokeStyle = escapeActive ? '#4ade80' : '#64748b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+
+      ctx.fillStyle = escapeActive ? '#f0fdf4' : '#94a3b8';
+      ctx.font = 'bold 9px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('EXIT', px + TILE_SIZE / 2, py + TILE_SIZE / 2 + 4);
+      const gateText = escapeActive
+        ? language === 'ru'
+          ? 'ВЫХОД!'
+          : 'EXIT!'
+        : language === 'ru'
+          ? 'ВХОД'
+          : 'GATE';
+      ctx.fillText(gateText, px + TILE_SIZE / 2, py + 17);
       break;
     }
     case 'sabotage_node':
@@ -286,19 +314,16 @@ function drawDestructible(
   const y = Math.round(d.y - s / 2);
 
   if (d.kind === 'crate') {
-    // Authentic bright Spectrum yellow slatted supply crate
     ctx.fillStyle = '#facc15';
     ctx.fillRect(x, y, s, s);
     ctx.strokeStyle = '#09090b';
     ctx.lineWidth = 2.5;
     ctx.strokeRect(x + 1, y + 1, s - 2, s - 2);
-    // Horizontal & vertical pixel slats
     ctx.fillStyle = '#09090b';
     ctx.fillRect(x + 4, y + 7, s - 8, 3);
     ctx.fillRect(x + 4, y + 18, s - 8, 3);
     ctx.fillRect(x + 12, y + 4, 4, s - 8);
   } else {
-    // High-contrast Red Explosive Drum
     ctx.fillStyle = '#ef4444';
     ctx.fillRect(x + 2, y + 1, s - 4, s - 2);
     ctx.strokeStyle = '#09090b';
@@ -361,7 +386,6 @@ function drawItem(
           : item.kind === 'key_iron'
             ? '#f8fafc'
             : '#fde047';
-      // Bold pixel key icon like in the Spectrum screenshot!
       ctx.fillStyle = keyColor;
       ctx.fillRect(x - 11, y - 5, 8, 10);
       ctx.fillStyle = '#06070a';
@@ -429,15 +453,12 @@ function drawPrisoner(
   ctx.save();
   ctx.translate(Math.round(p.x), Math.round(p.y));
 
-  // Clear humanoid prisoner figure in bright sky-blue
   ctx.fillStyle = '#38bdf8';
   ctx.fillRect(-7, -9, 14, 18);
   ctx.fillStyle = '#0284c7';
   ctx.fillRect(-5, -7, 10, 14);
-  // Waving arm
   ctx.fillStyle = '#fde047';
   ctx.fillRect(6, -8 + wave, 5, 4);
-  // Head
   ctx.fillStyle = '#fde047';
   ctx.fillRect(-4, -5, 8, 10);
 
@@ -450,10 +471,6 @@ function drawPrisoner(
   ctx.fillText('SOS', p.x, p.y - 16);
 }
 
-/**
- * Draws an unmistakable top-down pixel-arcade humanoid soldier with
- * distinct shoulders, arms, helmet, and a long high-contrast weapon barrel.
- */
 function drawHumanoidSoldier(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -477,41 +494,32 @@ function drawHumanoidSoldier(
   ctx.scale(sc, sc);
   ctx.rotate(angle);
 
-  // 1. Animated stepping boots
   const stride = Math.sin(walkPhase) * 3.5;
   ctx.fillStyle = colors.suitShade;
   ctx.fillRect(-6 + stride, -11, 7, 4);
   ctx.fillRect(-6 - stride, 7, 7, 4);
 
-  // 2. Broad torso / shoulders (rectangular arcade silhouette, NOT a circle!)
   ctx.fillStyle = colors.suit;
   ctx.fillRect(-6, -12, 11, 24);
   ctx.fillStyle = colors.suitShade;
   ctx.fillRect(-6, -12, 3, 24);
 
-  // 3. Two arms gripping forward toward the weapon
   ctx.fillStyle = colors.suit;
-  ctx.fillRect(3, -11, 9, 5); // Left arm reaching forward
-  ctx.fillRect(3, 5, 11, 5);  // Right arm holding rifle stock
+  ctx.fillRect(3, -11, 9, 5);
+  ctx.fillRect(3, 5, 11, 5);
 
-  // 4. Long, high-contrast rifle/carbine extending clearly out front (+X)
   ctx.fillStyle = colors.gunBody;
   ctx.fillRect(5, 1, 18, 4);
-  // Foregrip / sight detail
   ctx.fillStyle = colors.gunTip;
   ctx.fillRect(19, 1.5, 6, 3);
-  // White/bright barrel highlight so facing direction is 100% obvious
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(10, 2, 7, 1.5);
 
-  // 5. Distinct Helmet / Head
   ctx.fillStyle = colors.helmet;
   ctx.fillRect(-4, -6, 10, 12);
-  // Facing visor / face stripe on front (+X)
   ctx.fillStyle = colors.visor;
   ctx.fillRect(4, -4, 3, 8);
 
-  // 6. Muzzle flash
   if (muzzleFlash) {
     ctx.fillStyle = '#fef08a';
     ctx.fillRect(25, -2, 8, 9);
@@ -529,7 +537,6 @@ function drawEnemy(
 ): void {
   if (!e.alive) return;
 
-  // Telegraph laser sight line just before firing!
   if (e.telegraphTimer > 0 && e.kind !== 'hound') {
     ctx.save();
     ctx.strokeStyle = '#ef4444';
@@ -553,25 +560,20 @@ function drawEnemy(
     ctx.translate(Math.round(e.x), Math.round(e.y));
     ctx.rotate(e.angle);
     const stride = Math.sin(e.walkPhase) * 3;
-    // Bright Amber-Orange Guard Hound
     ctx.fillStyle = e.hitFlashTimer > 0 ? '#ffffff' : '#fb923c';
     ctx.fillRect(-11, -5, 19, 10);
-    // Paws
     ctx.fillStyle = '#fed7aa';
     ctx.fillRect(4 + stride, -8, 5, 3);
     ctx.fillRect(4 - stride, 5, 5, 3);
     ctx.fillRect(-9 - stride, -8, 5, 3);
     ctx.fillRect(-9 + stride, 5, 5, 3);
-    // Head + jaws
     ctx.fillStyle = e.hitFlashTimer > 0 ? '#ffffff' : '#f97316';
     ctx.fillRect(6, -6, 8, 12);
-    // Red eyes
     ctx.fillStyle = '#ef4444';
     ctx.fillRect(10, -4, 3, 2);
     ctx.fillRect(10, 2, 3, 2);
     ctx.restore();
   } else if (e.kind === 'sentry') {
-    // Classic Cyan Spectrum Guard with bright Silver/Yellow Rifle
     drawHumanoidSoldier(ctx, e.x, e.y, e.angle, e.walkPhase, {
       suit: e.hitFlashTimer > 0 ? '#ffffff' : '#22d3ee',
       suitShade: e.hitFlashTimer > 0 ? '#ffffff' : '#0891b2',
@@ -582,7 +584,6 @@ function drawEnemy(
       scale: 1,
     });
   } else if (e.kind === 'officer') {
-    // High-contrast Crimson/Magenta Officer with Gold Cap & SMG
     drawHumanoidSoldier(ctx, e.x, e.y, e.angle, e.walkPhase, {
       suit: e.hitFlashTimer > 0 ? '#ffffff' : '#f43f5e',
       suitShade: e.hitFlashTimer > 0 ? '#ffffff' : '#9f1239',
@@ -593,7 +594,6 @@ function drawEnemy(
       scale: 1.04,
     });
   } else {
-    // Heavy Armored Trooper: Bright White/Steel plates & Heavy Cannon
     drawHumanoidSoldier(ctx, e.x, e.y, e.angle, e.walkPhase, {
       suit: e.hitFlashTimer > 0 ? '#fde047' : '#f1f5f9',
       suitShade: e.hitFlashTimer > 0 ? '#fde047' : '#94a3b8',
@@ -605,7 +605,6 @@ function drawEnemy(
     });
   }
 
-  // Telegraph / Alert indicator above head
   if (e.telegraphTimer > 0) {
     ctx.fillStyle = '#ef4444';
     ctx.font = 'bold 14px "JetBrains Mono", monospace';
@@ -619,7 +618,6 @@ function drawEnemy(
     ctx.fillText('!', e.x, e.y - e.radius - 8);
   }
 
-  // Mini health bar if damaged
   if (e.hp < e.maxHp) {
     const bw = 26;
     const bx = e.x - bw / 2;
@@ -636,7 +634,6 @@ function drawPlayer(ctx: CanvasRenderingContext2D, player: PlayerState): void {
     ctx.globalAlpha = 0.45;
   }
 
-  // Iconic Lime-Green Uniform + Bright Yellow Helmet & Rifle (homage to 1987 hero!)
   drawHumanoidSoldier(
     ctx,
     player.x,
@@ -656,6 +653,18 @@ function drawPlayer(ctx: CanvasRenderingContext2D, player: PlayerState): void {
   );
 
   ctx.globalAlpha = 1;
+}
+
+function findEscapeTarget(floor: FloorState): { x: number; y: number } | null {
+  const targetTile: TileKind = floor.index === 0 ? 'extraction' : 'elevator_down';
+  for (let ty = 0; ty < floor.height; ty++) {
+    for (let tx = 0; tx < floor.width; tx++) {
+      if (floor.tiles[ty][tx] === targetTile) {
+        return { x: (tx + 0.5) * TILE_SIZE, y: (ty + 0.5) * TILE_SIZE };
+      }
+    }
+  }
+  return null;
 }
 
 export function renderGameFrame(
@@ -683,14 +692,21 @@ export function renderGameFrame(
     Math.ceil((cameraY + height) / TILE_SIZE) + 1
   );
 
-  // 1. Tiles
   for (let ty = startRow; ty <= endRow; ty++) {
     for (let tx = startCol; tx <= endCol; tx++) {
-      drawTile(ctx, floor.tiles[ty][tx], tx, ty, time, rc.escapeActive);
+      drawTile(
+        ctx,
+        floor.tiles[ty][tx],
+        tx,
+        ty,
+        time,
+        rc.escapeActive,
+        floor.index,
+        rc.language
+      );
     }
   }
 
-  // 2. Scorch marks
   for (const s of floor.scorchMarks) {
     const grad = ctx.createRadialGradient(s.x, s.y, 2, s.x, s.y, s.radius);
     grad.addColorStop(0, `rgba(180, 83, 9, ${s.alpha * 0.4})`);
@@ -701,7 +717,6 @@ export function renderGameFrame(
     ctx.fill();
   }
 
-  // 3. Items & Destructibles & Prisoners
   for (const item of floor.items) {
     drawItem(ctx, item, time);
   }
@@ -712,13 +727,39 @@ export function renderGameFrame(
     drawPrisoner(ctx, p, time);
   }
 
-  // 4. Enemies & Player
   for (const e of floor.enemies) {
     drawEnemy(ctx, e, time);
   }
   drawPlayer(ctx, player);
 
-  // 5. High-contrast Bullets
+  // Escape compass arrow orbiting player toward Stairs Down / Exit Gate
+  if (rc.escapeActive) {
+    const target = findEscapeTarget(floor);
+    if (target) {
+      const dx = target.x - player.x;
+      const dy = target.y - player.y;
+      if (Math.hypot(dx, dy) > 36) {
+        const ang = Math.atan2(dy, dx);
+        const pulse = 0.65 + Math.sin(time * 9) * 0.35;
+        ctx.save();
+        ctx.translate(
+          player.x + Math.cos(ang) * 32,
+          player.y + Math.sin(ang) * 32
+        );
+        ctx.rotate(ang);
+        ctx.fillStyle = `rgba(74, 222, 128, ${pulse})`;
+        ctx.beginPath();
+        ctx.moveTo(9, 0);
+        ctx.lineTo(-5, -6);
+        ctx.lineTo(-2, 0);
+        ctx.lineTo(-5, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
   for (const b of rc.bullets) {
     ctx.fillStyle = b.fromPlayer ? '#fde047' : '#f43f5e';
     ctx.fillRect(b.x - 4, b.y - 4, 8, 8);
@@ -726,7 +767,6 @@ export function renderGameFrame(
     ctx.fillRect(b.x - 2, b.y - 2, 4, 4);
   }
 
-  // 6. Particles
   for (const pt of rc.particles) {
     const ratio = Math.max(0, pt.life / pt.maxLife);
     ctx.globalAlpha = ratio;
@@ -744,7 +784,6 @@ export function renderGameFrame(
   }
   ctx.globalAlpha = 1;
 
-  // 7. Crisp additive torch highlights (never obscures sprites)
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const t of floor.torches) {
@@ -765,7 +804,6 @@ export function renderGameFrame(
   }
   ctx.restore();
 
-  // 8. Floating texts
   for (const ft of rc.floatingTexts) {
     const alpha = Math.min(1, ft.life / (ft.maxLife * 0.5));
     ctx.globalAlpha = alpha;
@@ -780,7 +818,6 @@ export function renderGameFrame(
 
   ctx.restore();
 
-  // 9. Emergency alarm pulse during Escape Countdown
   if (rc.escapeActive) {
     const alarmPulse = Math.max(0, Math.sin(time * 8)) * 0.22;
     const edgeGrad = ctx.createRadialGradient(
