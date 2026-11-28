@@ -18,8 +18,8 @@ import {
   Language,
   TEXTS,
 } from '../game/types';
-import fortressCoverUrl from '../assets/images/fortress_cover_art_1795865880582.jpg';
-import operativePortraitUrl from '../assets/images/operative_portrait_1795865881740.jpg';
+import fortressCoverUrl from '../assets/images/fortress_cover.jpg';
+import operativePortraitUrl from '../assets/images/operative_portrait.jpg';
 
 interface TitleScreenProps {
   language: Language;
